@@ -9,7 +9,7 @@ type Product = {
   category: string;
   categorySlug?: string;
   price: number;
-  stock: number;
+  stock?: number;
   imageUrl?: string;
   featured?: boolean;
   company?: string;
@@ -42,14 +42,19 @@ type ProductCardPageProps = {
 const normalizeCategory = (category?: string) =>
   (category || "").trim().toLowerCase();
 
-const isLabTestCategory = (category?: string) => {
+const isLabTestCategory = (
+  category?: string,
+  categorySlug?: string
+) => {
   const value = normalizeCategory(category);
+  const slug = normalizeCategory(categorySlug);
+  const compact = value.replace(/[^a-z]/g, "");
 
   return (
-    value === "lab-test" ||
-    value === "lab-tests" ||
-    value === "lab test" ||
-    value === "lab tests"
+    value.includes("lab test") ||
+    slug.includes("lab-test") ||
+    compact === "labtest" ||
+    compact === "labtests"
   );
 };
 
@@ -118,7 +123,7 @@ export default function ProductCardPage({
       {products.map((product) => {
         const discount = Math.max(0, Number(product.discount) || 0);
         const price = Number(product.price) || 0;
-        const stock = Number(product.stock) || 0;
+        const stock = Number(product.stock ?? 0) || 0;
 
         const finalPrice = Math.round(
           price - (price * discount) / 100
@@ -128,9 +133,9 @@ export default function ProductCardPage({
           (price * discount) / 100
         );
 
-        const isOutOfStock = stock <= 0;
-        const isLowStock = stock > 0 && stock <= 10;
-        const labTest = isLabTestCategory(product.category);
+        const labTest = isLabTestCategory(product.category, product.categorySlug);
+        const isOutOfStock = !labTest && stock <= 0;
+        const isLowStock = !labTest && stock > 0 && stock <= 10;
 
         const medicinePack = isMedicine(product.category)
           ? getMedicinePackText(product)
@@ -341,8 +346,8 @@ export default function ProductCardPage({
                 </div>
               )}
 
-              {/* Out of stock overlay */}
-              {isOutOfStock && (
+              {/* Out of stock overlay — PRODUCTS ONLY, never Lab Test services */}
+              {!labTest && isOutOfStock && (
                 <div
                   className="
                     absolute
